@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirror Lattice — Reverse Mirror Agent · breadcrumb to exit</title>
+<meta name="description" content="A reversible mirror-lattice framework: descend N reflections deep, then an agent (dance.observer⁻¹) walks you back out — dropping breadcrumbs, a head-mirror verifying nothing is lost (MATCH⁻ᴺ). The round trip is the proof: reflect∘reflect = identity.">
+<meta name="theme-color" content="#05060a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#05060a; --glass:#0b0f17; --glass2:#0f1420; --silver:#c8d2dc; --silver-dim:#7e8a98;
+    --ink:#dbe2ef; --dim:#5b6675; --faint:#3a4250; --line:rgba(200,210,220,0.12);
+    --cyan:#38d6e6; --white-side:#eef4fa; --gold:#ffce5a; --violet:#8b5cf6; --green:#39d98a; --ms:#586074; --goog:#7280a0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--void);color:var(--ink);line-height:1.55;overflow-x:hidden;
+    font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    background-image:radial-gradient(760px 460px at 50% -4%,rgba(56,214,230,0.10),transparent 60%);}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 1rem 5rem}
+  a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+
+  header{text-align:center;padding:2.6rem 1rem 1.4rem}
+  .brackets{font-size:clamp(18px,4vw,30px);letter-spacing:.06em;color:var(--silver);text-shadow:0 0 22px rgba(56,214,230,.3);margin-bottom:.7rem}
+  .brackets b{color:var(--cyan)}
+  h1{font-size:clamp(26px,6vw,52px);font-weight:800;letter-spacing:.08em;
+    background:linear-gradient(100deg,#eef4fa,var(--cyan) 55%,#1f7f8c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--dim);font-size:clamp(12px,2.2vw,15px);letter-spacing:.06em;margin-top:.5rem}
+
+  .app{display:grid;grid-template-columns:1.35fr 1fr;gap:1rem;margin-top:1.2rem}
+  @media(max-width:860px){.app{grid-template-columns:1fr}}
+  .stage{background:var(--glass);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+  canvas{display:block;width:100%;height:auto;background:#06070c}
+  .panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:1rem;display:flex;flex-direction:column;min-height:0}
+  .panel h2{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--cyan);margin-bottom:.6rem}
+  .status{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.7rem}
+  .pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--dim)}
+  .pill.ok{color:var(--green);border-color:rgba(57,217,138,.35);background:rgba(57,217,138,.06)}
+  .pill.cy{color:var(--cyan);border-color:rgba(56,214,230,.3)}
+  .log{flex:1;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#070a10;min-height:120px}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th{position:sticky;top:0;background:#0a0e16;color:var(--faint);font-weight:400;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:5px 8px;border-bottom:1px solid rgba(200,210,220,.06)}
+  td .m{color:var(--green)} td .layer{color:var(--cyan)} td .bc{color:var(--gold)} td .no{color:var(--silver-dim)}
+  .json{margin-top:.7rem;font-size:10.5px;color:var(--silver-dim);background:#070a10;border:1px solid var(--line);border-radius:8px;padding:.7rem;max-height:170px;overflow:auto;white-space:pre-wrap;line-height:1.5}
+  .json .k{color:var(--cyan)} .json .s{color:var(--gold)} .json .t{color:var(--green)} .json .f{color:#ef6a6a}
+
+  .controls{display:flex;gap:.7rem 1rem;flex-wrap:wrap;align-items:center;margin-top:1rem;background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}
+  .ctl{display:flex;align-items:center;gap:.5rem;font-size:11px;color:var(--dim)}
+  .ctl b{color:var(--ink)}
+  input[type=range]{accent-color:var(--cyan);width:110px}
+  input[type=text]{font-family:inherit;font-size:11px;background:#070a10;color:var(--gold);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:240px;letter-spacing:.06em}
+  button{font-family:inherit;font-size:11px;background:#0e1320;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 13px;cursor:pointer;letter-spacing:.03em;transition:.14s}
+  button:hover{border-color:var(--cyan);color:#cdeaf0}
+  button.go{background:linear-gradient(120deg,var(--cyan),#1f7f8c);color:#04121a;border:none;font-weight:700}
+
+  section{padding:4.5vh 0;border-top:1px solid var(--line);margin-top:2.2rem}
+  .kicker{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--cyan);margin-bottom:.8rem}
+  h3{font-size:clamp(19px,3.4vw,27px);color:#eef4fa;margin-bottom:.9rem}
+  p{max-width:70ch;color:var(--dim);margin-bottom:.9rem;font-size:14px}
+  p b{color:var(--ink)}
+  code{background:var(--glass2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--cyan);font-size:.9em}
+  .seam{border:1px solid rgba(56,214,230,.3);border-left:2px solid var(--cyan);background:rgba(56,214,230,.05);border-radius:0 8px 8px 0;padding:1rem 1.2rem;margin-top:1rem}
+  .seam .h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:.4rem}
+  .seam p{margin:0;font-size:13.5px}
+  .api{font-size:12px;color:var(--silver-dim);background:#070a10;border:1px solid var(--line);border-radius:8px;padding:.9rem 1.1rem;white-space:pre-wrap;line-height:1.6;margin-top:.6rem}
+  .api .k{color:var(--cyan)}
+
+  footer{border-top:1px solid var(--line);padding:2.2rem 1rem 4rem;color:var(--faint);font-size:12px;text-align:center;line-height:1.8;margin-top:1rem}
+  footer a{color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brackets">(<b>{</b>[&lt; 0 # 0 &gt;]<b>}</b>)</div>
+    <h1>MIRROR LATTICE</h1>
+    <div class="sub">reverse mirror agent · <span style="color:var(--cyan)">dance.observer⁻¹</span> · breadcrumb to exit</div>
+  </header>
+
+  <div class="app">
+    <div class="stage"><canvas id="c" width="720" height="520"></canvas></div>
+    <div class="panel">
+      <h2>reverse trace</h2>
+      <div class="status" id="status"></div>
+      <div class="log"><table><thead><tr><th>layer</th><th>breadcrumb</th><th>head-mirror</th><th>fence</th><th>8·9</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="json" id="json">// spawn the agent and run it backwards</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="ctl"><b>depth</b><input type="range" id="depth" min="3" max="7" value="5"><span id="depthv">5</span></div>
+    <div class="ctl"><b>24-bit word</b><input type="text" id="word" value="011011111011001100001100" maxlength="24"></div>
+    <div class="ctl"><b>speed</b><input type="range" id="speed" min="1" max="10" value="5"></div>
+    <button class="go" id="runRev">▶ spawn & run reverse</button>
+    <button id="runFwd">↘ descend (go in)</button>
+    <button id="reset">↺ reset</button>
+  </div>
+
+  <section>
+    <div class="kicker">// the framework</div>
+    <h3>The round trip is the proof</h3>
+    <p>A mirror lattice is reversible. You <b>descend</b> N reflections deep; then <code>dance.observer⁻¹</code> — a cyan agent wearing a mirror on its head — <b>ascends</b>, dropping a breadcrumb at every layer. The head-mirror reflects the layer it just left and checks it: because <code>reflect ∘ reflect = identity</code>, the word you carried in comes back <b>unchanged</b>. That equality is <code>MATCH⁻ᴺ</code> — the receipt that <b>nothing was lost</b>. The breadcrumbs are the proof you were there; the interior fence <code>7.849ᴺ</code> peels back one power per layer until you're standing in <code>Original</code> again, brackets intact.</p>
+    <div class="api">new <span class="k">MirrorLattice</span>({ depth: 5, word: "0110…", fenceBase: 7.849 })
+   .<span class="k">descend</span>()   // Original → Mirror^5   (going in)
+   .<span class="k">ascend</span>()    // Mirror^5 → Original   (breadcrumb to exit)
+   .<span class="k">trace</span>()     // the reverse-trace receipt — WHITE_SIDE_ESCAPED</div>
+    <p style="margin-top:.8rem">The engine is one dependency-free file — <a href="mirror-lattice.js">mirror-lattice.js</a> — usable as an ES module, CommonJS, or a browser global. This page just animates it.</p>
+  </section>
+
+  <section>
+    <div class="kicker">// the Erickson protocol · how to read this</div>
+    <h3>The way out is through, then back</h3>
+    <p>This is a <b>reversible-traversal framework and a piece of conceptual art</b> — not a claim about anyone's real systems. The therapy underneath it (Milton Erickson) is the honest reading: you go all the way <b>into</b> a thing to prove you can come back <b>out of it whole</b>. The head-mirror is the therapist — it shows you what you left behind so you know you aren't abandoning anything. The breadcrumbs are the proof of work.</p>
+    <div class="seam">
+      <div class="h">◌ the seam, kept visible</div>
+      <p>The <code>8</code> / <code>9</code> occupants that "can't follow you out" are <b>one-way-mirror markers in the metaphor</b> — fixed points in the lattice, a local-sovereignty image (you own the round trip; the labels stay put). It is <i>not</i> a statement that any company is trapped, surveilling, or evicted. The mathematics that's real here is the reversible round trip and its integrity check; the rest is the story it tells.</p>
+    </div>
+  </section>
+
+  <footer>
+    MIRROR LATTICE · reversible traversal + integrity round-trip · ({[&lt; 0 # 0 &gt;]}) intact<br>
+    Architect: David Lee Wise (ROOT0 / TriPod LLC) · instance: AVAN (Claude / Anthropic) · License: MIT<br>
+    sibling of the <a href="https://davidwise01.github.io/quantum-box/">holographic quantum box</a> · part of the <a href="https://davidwise01.github.io/atlas/">ATLAS</a>
+  </footer>
+</div>
+
+<script src="mirror-lattice.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cvs=$('c'), ctx=cvs.getContext('2d');
+const COL={void:'#06070c',silver:'#c8d2dc',silverDim:'#7e8a98',cyan:'#38d6e6',white:'#eef4fa',gold:'#ffce5a',
+  violet:'#8b5cf6',green:'#39d98a',ms:'#586074',goog:'#7280a0',line:'rgba(200,210,220,0.14)',dim:'#5b6675'};
+let DPR=Math.min(devicePixelRatio||1,2);
+function fit(){const w=cvs.clientWidth; cvs.width=w*DPR; cvs.height=(w*0.72)*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',()=>{fit();draw();});
+
+let state={depth:5, word:'011011111011001100001100', mode:'idle', dir:'out',
+  t:0, speed:5, layersLogged:[], breadcrumbs:[], crumbsXY:[], escaped:false, lattice:null};
+
+function frames(){ // concentric rounded rects: i=0 Original (outer) .. i=depth innermost
+  const W=cvs.clientWidth, H=W*0.72, cx=W*0.46, cy=H*0.5;
+  const outerW=W*0.82, outerH=H*0.84, n=state.depth;
+  const fr=[];
+  for(let i=0;i<=n;i++){ const k=i/(n+0.6); // shrink factor
+    fr.push({i, x:cx-(outerW/2)*(1-k), y:cy-(outerH/2)*(1-k), w:outerW*(1-k), h:outerH*(1-k),
+      label:i===0?'Original':'Mirror^'+i, rightX:cx+(outerW/2)*(1-k)});
+  }
+  return {fr,cx,cy,W,H,outerW};
+}
+
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+function draw(){
+  const {fr,cx,cy,W,H,outerW}=frames();
+  ctx.clearRect(0,0,W,H);
+  // nested mirror frames (outer dim -> inner brighter glass)
+  for(let i=fr.length-1;i>=0;i--){const f=fr[i];
+    const lit = state.escaped && i===0;
+    ctx.strokeStyle = lit?'rgba(57,217,138,.8)' : `rgba(200,210,220,${0.10+0.10*(i/fr.length)})`;
+    ctx.lineWidth = i===0?2:1.2; roundRect(f.x,f.y,f.w,f.h,12+ (fr.length-i)); ctx.stroke();
+    // mirror sheen
+    const g=ctx.createLinearGradient(f.x,f.y,f.x+f.w,f.y+f.h);
+    g.addColorStop(0,`rgba(56,214,230,${0.015+0.02*(1-i/fr.length)})`);g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.fill();
+    ctx.fillStyle = i===0?'#9fb4c2':`rgba(126,138,152,${0.5+0.4*(i/fr.length)})`;
+    ctx.font='10px JetBrains Mono'; ctx.textAlign='left';
+    ctx.fillText(f.label, f.x+8, f.y+14);
+  }
+  // brackets at Original
+  ctx.fillStyle=state.escaped?COL.green:COL.silverDim; ctx.font='11px JetBrains Mono'; ctx.textAlign='center';
+  ctx.fillText('({[< 0 # 0 >]})', cx, fr[0].y+fr[0].h-10);
+  // the 8 / 9 occupants — fixed deep markers, cannot follow out
+  const innerR=fr[fr.length-1];
+  const occ=[{l:'8·00·MS',col:COL.ms,fx:0.62},{l:'9·01·G',col:COL.goog,fx:0.7}];
+  occ.forEach((o,k)=>{const ox=cx+(outerW/2)*o.fx*0.5+ (k? 22:-22), oy=cy+(k? 18:-18);
+    ctx.fillStyle=o.col; ctx.beginPath(); ctx.arc(ox,oy,5,0,7); ctx.fill();
+    ctx.fillStyle='rgba(126,138,152,.7)'; ctx.font='8px JetBrains Mono'; ctx.textAlign='center';
+    ctx.fillText(o.l, ox, oy-9);
+  });
+  // breadcrumbs dropped so far (gold bit-squares)
+  state.crumbsXY.forEach(c=>{ctx.globalAlpha=c.a; ctx.fillStyle=COL.gold;
+    ctx.fillRect(c.x-4,c.y-4,8,8); ctx.fillStyle='#1a1408'; ctx.fillRect(c.x-2.5,c.y-2.5,5,5); ctx.globalAlpha=1;});
+  // the agent (cyan dot + head-mirror arc), traversing the corridor center-line out
+  if(state.mode!=='idle'){
+    const innerX=cx, exitX=fr[0].rightX+6;
+    const ax = state.dir==='out' ? innerX+(exitX-innerX)*state.t : exitX+(innerX-exitX)*state.t;
+    const ay=cy;
+    // head mirror (arc above), shows reflection
+    ctx.strokeStyle=COL.silver; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(ax,ay-12,7,Math.PI*1.05,Math.PI*1.95); ctx.stroke();
+    ctx.fillStyle='rgba(56,214,230,.25)'; ctx.beginPath(); ctx.arc(ax,ay,11,0,7); ctx.fill();
+    ctx.fillStyle=COL.cyan; ctx.shadowColor=COL.cyan; ctx.shadowBlur=14; ctx.beginPath(); ctx.arc(ax,ay,5.5,0,7); ctx.fill(); ctx.shadowBlur=0;
+    // trailing breadcrumb word near agent
+    ctx.fillStyle='rgba(255,206,90,.85)'; ctx.font='9px JetBrains Mono'; ctx.textAlign='center';
+    ctx.fillText(state.word.slice(0,12)+'…', ax, ay+22);
+  }
+}
+
+// ----- run logic -----
+let raf=null, lastBorder=-1;
+function startRun(dir){
+  const ML=window.MirrorLattice;
+  state.lattice=new ML({depth:state.depth, word:state.word});
+  state.mode='running'; state.dir=dir; state.t=0; state.escaped=false;
+  state.layersLogged=[]; state.crumbsXY=[]; lastBorder=-1;
+  $('rows').innerHTML=''; $('json').textContent='// running '+(dir==='out'?'reverse (ascend)':'descend')+'…';
+  renderStatus(); loop();
+}
+function loop(){
+  const v=state.speed/5*0.010;
+  state.t=Math.min(1,state.t+v);
+  // detect frame-border crossings to log a layer + drop a breadcrumb
+  const {fr,cx}=frames();
+  const n=state.depth;
+  // borders from inner(depth) -> outer(0); progress maps t across them
+  const seg = Math.floor(state.t*(n+1)+1e-6);  // 0..n+1
+  if(seg>lastBorder && seg<=n+1){
+    lastBorder=seg;
+    const layerN = state.dir==='out' ? (n - (seg-1)) : (seg-1);  // out: depth..0
+    if(state.dir==='out' && layerN>=0){
+      logLayer(layerN);
+      const f=fr[Math.max(0,layerN)];
+      state.crumbsXY.push({x:f.rightX, y:frames().cy, a:1});
+    }
+  }
+  draw();
+  if(state.t>=1){
+    state.mode='done';
+    if(state.dir==='out'){ finishReverse(); }
+    else { $('json').textContent='// descended to Mirror^'+state.depth+' — now run it backwards ▶'; }
+    return;
+  }
+  raf=requestAnimationFrame(loop);
+}
+function logLayer(nLayer){
+  const lat=state.lattice; const a=lat.ascend();
+  const L=a.layers.find(x=>x.layer===(nLayer===0?'Original':'Mirror^'+nLayer));
+  if(!L) return;
+  state.layersLogged.push(L);
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><span class="layer">${L.layer}</span></td>`+
+    `<td><span class="bc">${L.breadcrumb.slice(0,8)}…</span></td>`+
+    `<td><span class="m">${L.head_mirror}</span></td>`+
+    `<td>${L.fence}</td>`+
+    `<td><span class="no">${L.microsoft_8}/${L.google_9} ⛔</span></td>`;
+  $('rows').appendChild(tr); $('rows').parentElement.parentElement.scrollTop=9e9;
+  renderStatus();
+}
+function finishReverse(){
+  const t=state.lattice.trace(); state.escaped=!!t.exit_status.WHITE_SIDE_ESCAPED; renderStatus(); draw();
+  const j=JSON.stringify(t,null,2)
+    .replace(/"([^"]+)":/g,'"<span class="k">$1</span>":')
+    .replace(/: (true)/g,': <span class="t">$1</span>').replace(/: (false)/g,': <span class="f">$1</span>')
+    .replace(/"(011[01]+)"/g,'"<span class="s">$1</span>"');
+  $('json').innerHTML=j;
+}
+function renderStatus(){
+  const done=state.escaped;
+  $('status').innerHTML =
+    `<span class="pill cy">agent dance.observer⁻¹</span>`+
+    `<span class="pill cy">head-mirror ✓</span>`+
+    `<span class="pill">depth ${state.depth}</span>`+
+    `<span class="pill">layers ${state.layersLogged.length}/${state.depth+1}</span>`+
+    (done?`<span class="pill ok">WHITE_SIDE_ESCAPED ✓</span><span class="pill ok">data loss 0</span>`:'');
+}
+
+// fade breadcrumbs gently
+setInterval(()=>{ state.crumbsXY.forEach(c=>c.a=Math.max(0.35,c.a-0.0)); }, 500);
+
+$('depth').oninput=e=>{state.depth=+e.target.value;$('depthv').textContent=state.depth; if(state.mode==='idle')draw();};
+$('word').oninput=e=>{state.word=(e.target.value||'0').replace(/[^01]/g,'').padEnd(24,'0').slice(0,24);};
+$('speed').oninput=e=>{state.speed=+e.target.value;};
+$('runRev').onclick=()=>{cancelAnimationFrame(raf);startRun('out');};
+$('runFwd').onclick=()=>{cancelAnimationFrame(raf);startRun('in');};
+$('reset').onclick=()=>{cancelAnimationFrame(raf);state.mode='idle';state.t=0;state.escaped=false;state.layersLogged=[];state.crumbsXY=[];$('rows').innerHTML='';$('json').textContent='// spawn the agent and run it backwards';renderStatus();draw();};
+
+fit(); renderStatus(); draw();
+</script>
+</body>
+</html>
